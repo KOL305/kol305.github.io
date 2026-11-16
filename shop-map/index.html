@@ -16,13 +16,14 @@
 
        your-repo/
          shop-map/
-           index.html          <- this file
+           index.html             <- this file
            images/
-             floor-1.jpg       <- your scanned/drawn plan, floor 1
-             floor-2.jpg       <- floor 2
+             floor-1.png          <- each area exported on its own
+             floor-2.png
+             outside.png
              stops/
-               altar-01.jpg    <- your photographs
-               altar-02.jpg
+               incense-01.jpg     <- your photographs
+               altar-01.jpg
                ...
 
      To place a point: open the page with ?edit at the end of the URL
@@ -382,6 +383,36 @@ h1 .han{
 
 .detail-body p{margin:1em 0;max-width:64ch}
 .detail-body p:first-of-type{margin-top:1.1em}
+.detail-body ul.notes{
+  margin:1em 0;
+  padding-left:1.15em;
+  max-width:64ch;
+  list-style:none;
+}
+.detail-body ul.notes li{
+  position:relative;
+  margin:.5em 0;
+  line-height:1.55;
+}
+.detail-body ul.notes li::before{
+  content:"";
+  position:absolute;
+  left:-.95em;top:.62em;
+  width:5px;height:5px;
+  background:var(--brass);
+  border-radius:50%;
+}
+.detail-body ul.notes ul.notes{
+  margin:.45em 0 .55em;
+  font-size:.95em;
+  color:var(--ink-soft);
+}
+.detail-body ul.notes ul.notes li::before{
+  background:none;
+  border:1px solid var(--ink-soft);
+  width:4px;height:4px;
+  top:.66em;
+}
 
 .facts{
   margin:22px 0 0;
@@ -447,7 +478,7 @@ body.editing .stage{cursor:crosshair}
     <b id="edit-readout"></b>
   </div>
 
-  <nav class="floors" id="floors" role="tablist" aria-label="Floors"></nav>
+  <nav class="floors" id="floors" role="tablist" aria-label="Areas"></nav>
 
   <div class="board">
     <div class="stage" id="stage">
@@ -460,7 +491,7 @@ body.editing .stage{cursor:crosshair}
     </div>
 
     <aside class="index">
-      <h2 id="index-head">Stops on this floor</h2>
+      <h2 id="index-head">Stops in this area</h2>
       <ol id="index-list"></ol>
     </aside>
   </div>
@@ -491,61 +522,187 @@ body.editing .stage{cursor:crosshair}
 <script id="data">
 
 const SITE = {
-  title:    "Golden Lotus Religious Goods",   // shop name, in English
-  titleHan: "金蓮佛具",                        // optional Chinese name, "" to hide
+  title:    "Shop name goes here",            // shop name, in English
+  titleHan: "",                               // optional Chinese name, "" to hide
   intro:    "A room by room survey of a neighbourhood shop supplying altars, offerings and protective objects to Chinese Buddhist and Taoist households. Click a marker to see what sits there and what it is for.",
   filing: [                                   // small block at the top right
-    "Field visit, 14 November 2026",
+    "Field visit, November 2026",
     "Photographs and plan by Dillon",
-    "Buddhism 101, final project"
+    "Buddhism class, creative project"
   ],
   colophon: "Objects are described as the shopkeeper explained their use, with ritual context drawn from course readings. Measurements are approximate."
 };
 
-const FLOORS = [
-  { id: "g",  name: "Ground floor", image: "images/floor-1.png" },
-  { id: "u",  name: "Upper floor",  image: "images/floor-2.png" }
+/* The three areas. Export each one on its own and drop it in images/. */
+const AREAS = [
+  { id: "f1",  name: "First floor",  image: "images/floor-1.png" },
+  { id: "f2",  name: "Second floor", image: "images/floor-2.png" },
+  { id: "out", name: "Outside",      image: "images/outside.png" }
 ];
 
-/* Each stop: x and y are percentages of the plan image, from its top left
-   corner. Get them by opening this page with ?edit and clicking the spot. */
+/* Each stop: x and y are percentages of its area image, from the top left
+   corner. The values below are rough guesses from your sketch, so open the
+   page with ?edit, drag each marker into place, and paste the copied
+   coordinates back in here.
+
+   In "body", a plain line is a paragraph and a line starting with "- " is a
+   bullet. Indent by two spaces per level to nest a bullet under the one
+   above it. */
 const STOPS = [
   {
-    id: "incense-wall",
-    floor: "g",
-    x: 28.0,
-    y: 38.5,
-    title: "Incense wall",
-    titleHan: "香",                 // optional, "" to hide
+    id: "altar",
+    area: "f2",
+    x: 93.0,
+    y: 18.0,
+    title: "Altar",
+    titleHan: "神臺",
     images: [
-      { src: "images/stops/incense-01.jpg", caption: "Boxed stick incense sorted by length and by temple." },
-      { src: "images/stops/incense-02.jpg", caption: "Loose sandalwood coils sold by weight." }
+      { src: "images/stops/altar-01.jpg", caption: "One photograph only, taken out of respect for the altar." }
     ],
     body: [
-      "Replace this with your own writeup. One string per paragraph, as many as you want.",
-      "A second paragraph on what the object does ritually, and anything the shopkeeper told you about who buys it."
+      "- Flowers, fruit (buddha\u2019s hand, apples, oranges, bananas, pomelos), peanuts, tea",
+      "- Burning incense, connection with the other world",
+      "  - Not necessarily needed but it provides stronger connection",
+      "  - Provides a form of energy for protective spirits, connection to deities",
+      "- Figures are ordered in importance from right to left (to the deities, left to right)",
+      "  - Long Mu, Mother of Dragons (water, ocean, rivers). This person used to exist, legend saved people (started in Jiangxi)",
+      "    - Was placed here by Leung Po Po. Fate? By the previous owner",
+      "  - Queen of Heaven (Tianhou), also placed by Leung Po Po",
+      "  - Guanyin, the \u201cbenefactor\u201d, backup for Monkey King, provides help in this world",
+      "  - Monkey King, this altar\u2019s primary figure",
+      "    - Asked Leung Po Po to create this altar",
+      "    - Two, one was gifted",
+      "  - The 3 Buddhas (Past, Present, Future)",
+      "    - Bhaisajyaguru Buddha, Eastern realm",
+      "    - Amitabha Buddha, the Western realm",
+      "    - Sakyamuni Buddha, desire realm, missing from altar",
+      "      - On the side right now, no room at altar",
+      "  - Bhaisajyaraja (Medicine King Bodhisattva), for health and protection from illness",
+      "    - 1 of the 25 disciples of Amitofo",
+      "  - King of the Hell (Ksitigarbha Bodhisattva, Earth Treasury Bodhisattva), protection from spirits and paying the \u201cmerit offering\u201d, salvation from life or death tribulations",
+      "  - Sangharama Bodhisattva, God of War, mostly from Daoist, for avoiding bad happenings with business (business has to be good on its own) and protection",
+      "  - Master Hua Tuo (Daoist), was a Chinese surgeon, for reduction in aching and strength of illnesses",
+      "  - God of Wealth/Fortune, for wealth (smooth business, money, jobs, etc)",
+      "- Bottom: the spirit of this property, for protection",
+      "- There is a playback thingy to constantly play back prayers"
+    ]
+  },
+  {
+    id: "lanterns",
+    area: "f2",
+    x: 25.0,
+    y: 18.0,
+    title: "Lanterns",
+    titleHan: "燈",
+    images: [
+      { src: "images/stops/lanterns-01.jpg", caption: "" }
     ],
-    facts: [                        // optional, delete the whole line if unused
-      ["Materials", "Sandalwood, agarwood, bamboo core"],
-      ["Used for", "Daily offerings at a home altar"],
-      ["Price range", "$4 to $60"]
+    body: [
+      "- On every lantern is name of the main person of the household (typically man, if not exist then the woman) and their address",
+      "- On the sides of each lantern are prayers",
+      "  - Prayers to Buddhas and Bodhisattvas for sei gui ping an (safety in four seasons), good luck, and that everything goes your way",
+      "  - Some also have prayers for good business (safety, more customers, and less legal battles)",
+      "- Lantern represents \u201cbrightness,\u201d such as brightening your mind",
+      "  - If your road is dark, that\u2019s bad luck. A bright road is good",
+      "- Before putting a lantern up, a person will typically pray at the altar to state their name and intentions",
+      "- People renew them every year, \u201cpart of the living\u201d. Not necessary but just for business expenses",
+      "- For actual power, the Gods have to give permission and bestow power (protection)",
+      "  - If there are no Gods approving it, doesn\u2019t actually do anything",
+      "  - For this altar it is the Monkey King",
+      "- Lanterns if the light goes out, warning sign from the Gods that something happened in household",
+      "  - It could be anything (someone might rob you soon, get in a fight, spirits, etc)",
+      "  - Story: God of wealthiness (through Leung Po Po) notified Dad",
+      "- If the lantern goes out:",
+      "  - Typically relight the lantern and ask people if they need it checked out?",
+      "    - For those who don\u2019t really do that aspect of consultation, don\u2019t ask",
+      "    - For those who do everything to help themselves, will go consult"
     ]
   },
   {
     id: "paper-offerings",
-    floor: "u",
-    x: 61.0,
+    area: "f1",
+    x: 56.0,
     y: 52.0,
-    title: "Joss paper and paper goods",
+    title: "Paper offerings",
     titleHan: "紙紮",
     images: [
-      { src: "images/stops/paper-01.jpg", caption: "Stacked spirit money behind the counter." }
+      { src: "images/stops/paper-01.jpg", caption: "" }
     ],
     body: [
-      "Second example stop, on the upper floor."
+      "- Gold and silver and money, used for currency for spirits",
+      "  - Either for spirits bothering (resolving issues) or it\u2019s offering (donation, goodness of heart)",
+      "- The white lotus and red with heads are offered to Gods, praying offerings (because we ask), or just good luck",
+      "- The red with the pink text, specific preset offering for certain Gods or ancestors",
+      "- Clothes, accessories are for spirits"
+    ]
+  },
+  {
+    id: "wearables",
+    area: "f1",
+    x: 22.0,
+    y: 50.0,
+    title: "Amulets and wearables",
+    titleHan: "",
+    images: [
+      { src: "images/stops/wearables-01.jpg", caption: "" }
+    ],
+    body: [
+      "- Chinese Zodiac Guardian Buddha Obsidian Pendant",
+      "  - Mainly for protection, chase spirit (need a God to bestow power), Guanyin permission",
+      "  - Different for each Zodiac animal, pairs a specific Bodhisattva with an animal",
+      "- Bracelets and necklaces, \u201cactivated\u201d after thousands of chanting, protection",
+      "- The materials don\u2019t have much difference. Expensive or cheap",
+      "  - It\u2019s more about the chanting and power bestowed on it",
+      "  - Others have certain meaning, protection vs other projects"
+    ]
+  },
+  {
+    id: "calendar",
+    area: "f1",
+    x: 22.0,
+    y: 62.0,
+    title: "Calendar",
+    titleHan: "通勝",
+    images: [
+      { src: "images/stops/calendar-01.jpg", caption: "" }
+    ],
+    body: [
+      "- Selected dates most effective, pray and give offering on those days",
+      "- Why is the 1st and 15th of lunar calendar relevant: those are the days in which some of the Gods will come down, bribe them lol"
+    ]
+  },
+  {
+    id: "incense",
+    area: "f1",
+    x: 48.0,
+    y: 8.0,
+    title: "Incense wall",
+    titleHan: "香",
+    images: [
+      { src: "images/stops/incense-01.jpg", caption: "" }
+    ],
+    body: [
+      ""
+    ]
+  },
+  {
+    id: "burning",
+    area: "out",
+    x: 22.0,
+    y: 16.0,
+    title: "Burning furnace",
+    titleHan: "化寶爐",
+    images: [
+      { src: "images/stops/furnace-01.jpg", caption: "" }
+    ],
+    body: [
+      "- Burning, send over to ancestors and spirits and Gods",
+      "- First burn incense for connection and ask them to take the offering",
+      "- On these grounds there is \u201csecurity\u201d so it will go straight to the person instead of \u201cjust tossing money on the street\u201d"
     ]
   }
 ];
+
 
 </script>
 <!-- ==========================================================================
@@ -565,7 +722,7 @@ const STOPS = [
   const detail = $("detail"), scrim = $("scrim");
   const toastEl = $("toast");
 
-  let currentFloor = FLOORS[0] ? FLOORS[0].id : null;
+  let currentArea = AREAS[0] ? AREAS[0].id : null;
   let openStopId = null;
   let gallery = { stop: null, i: 0 };
   let lastFocus = null;
@@ -584,30 +741,30 @@ const STOPS = [
     return String(s).replace(/[&<>"]/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
-  const onFloor = (fid) => STOPS.filter((s) => s.floor === fid);
-  const numberOf = (stop) => onFloor(stop.floor).indexOf(stop) + 1;
+  const onArea = (fid) => STOPS.filter((s) => s.area === fid);
+  const numberOf = (stop) => onArea(stop.area).indexOf(stop) + 1;
 
   /* ---------- floor tabs ---------- */
   const floorsNav = $("floors");
-  if (FLOORS.length > 1) {
-    FLOORS.forEach((f) => {
+  if (AREAS.length > 1) {
+    AREAS.forEach((f) => {
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("role", "tab");
       b.textContent = f.name;
-      b.addEventListener("click", () => setFloor(f.id));
-      b.dataset.floor = f.id;
+      b.addEventListener("click", () => setArea(f.id));
+      b.dataset.area = f.id;
       floorsNav.appendChild(b);
     });
   } else {
     floorsNav.style.display = "none";
   }
 
-  function setFloor(fid) {
-    currentFloor = fid;
+  function setArea(fid) {
+    currentArea = fid;
     closeDetail();
     [...floorsNav.children].forEach((b) =>
-      b.setAttribute("aria-selected", String(b.dataset.floor === fid)));
+      b.setAttribute("aria-selected", String(b.dataset.area === fid)));
     drawPlan();
     drawIndex();
     resetView();
@@ -615,7 +772,7 @@ const STOPS = [
 
   /* ---------- plan ---------- */
   function drawPlan() {
-    const floor = FLOORS.find((f) => f.id === currentFloor);
+    const floor = AREAS.find((f) => f.id === currentArea);
     canvas.innerHTML = "";
     if (!floor) return;
 
@@ -626,14 +783,14 @@ const STOPS = [
     img.onerror = () => {
       const ph = document.createElement("div");
       ph.className = "plan-missing";
-      ph.innerHTML = "<div>Drop your plan for this floor at</div><code>" +
+      ph.innerHTML = "<div>Drop the image for this area at</div><code>" +
         esc(floor.image) + "</code><div>then reload.</div>";
       img.replaceWith(ph);
     };
     img.src = floor.image;
     canvas.appendChild(img);
 
-    onFloor(currentFloor).forEach((stop, i) => {
+    onArea(currentArea).forEach((stop, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "marker";
@@ -656,7 +813,7 @@ const STOPS = [
   function drawIndex() {
     const list = $("index-list");
     list.innerHTML = "";
-    const stops = onFloor(currentFloor);
+    const stops = onArea(currentArea);
     $("index-head").textContent =
       stops.length + (stops.length === 1 ? " stop here" : " stops here");
     stops.forEach((stop, i) => {
@@ -755,7 +912,7 @@ const STOPS = [
   function openDetail(id) {
     const stop = STOPS.find((s) => s.id === id);
     if (!stop) return;
-    if (stop.floor !== currentFloor) setFloor(stop.floor);
+    if (stop.area !== currentArea) setArea(stop.area);
     openStopId = id;
     gallery = { stop: stop, i: 0 };
     lastFocus = document.activeElement;
@@ -773,11 +930,7 @@ const STOPS = [
     body.scrollTop = 0;
 
     if (stop.images && stop.images.length) body.appendChild(buildGallery(stop));
-    (stop.body || []).forEach((p) => {
-      const el = document.createElement("p");
-      el.textContent = p;
-      body.appendChild(el);
-    });
+    renderNotes(stop.body || [], body);
     if (stop.facts && stop.facts.length) {
       const dl = document.createElement("dl");
       dl.className = "facts";
@@ -797,6 +950,39 @@ const STOPS = [
     scrim.classList.add("open");
     detail.classList.add("open");
     detail.focus();
+  }
+
+  /* Body lines: plain text becomes a paragraph, a line starting with "- "
+     becomes a bullet, and two spaces of indent per level nests it. */
+  function renderNotes(lines, mount) {
+    const stack = [];
+    lines.forEach((raw) => {
+      const m = /^(\s*)-\s+(.*)$/.exec(raw);
+      if (!m) {
+        stack.length = 0;
+        if (!raw.trim()) return;
+        const p = document.createElement("p");
+        p.textContent = raw;
+        mount.appendChild(p);
+        return;
+      }
+      const level = Math.floor(m[1].length / 2);
+      while (stack.length > level + 1) stack.pop();
+      while (stack.length < level + 1) {
+        const ul = document.createElement("ul");
+        ul.className = "notes";
+        if (!stack.length) {
+          mount.appendChild(ul);
+        } else {
+          const parent = stack[stack.length - 1];
+          (parent.lastElementChild || parent).appendChild(ul);
+        }
+        stack.push(ul);
+      }
+      const li = document.createElement("li");
+      li.textContent = m[2];
+      stack[stack.length - 1].appendChild(li);
+    });
   }
 
   function buildGallery(stop) {
@@ -885,7 +1071,7 @@ const STOPS = [
     const tpl =
 '  {\n' +
 '    id: "new-stop-' + (STOPS.length + 1) + '",\n' +
-'    floor: "' + currentFloor + '",\n' +
+'    area: "' + currentArea + '",\n' +
 '    x: ' + p.x + ',\n' +
 '    y: ' + p.y + ',\n' +
 '    title: "",\n' +
@@ -948,7 +1134,7 @@ const STOPS = [
   }
 
   /* ---------- go ---------- */
-  setFloor(currentFloor);
+  setArea(currentArea);
   if (location.hash) {
     const s = STOPS.find((x) => x.id === location.hash.slice(1));
     if (s) openDetail(s.id);
