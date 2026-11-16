@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Survey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+
+<!-- ==========================================================================
+     EVERYTHING YOU EDIT IS IN THE <script id="data"> BLOCK NEAR THE BOTTOM.
+     You should not need to touch the CSS or the code below it.
+
+     Folder layout this file expects:
+
+       your-repo/
+         shop-map/
+           index.html          <- this file
+           images/
+             floor-1.jpg       <- your scanned/drawn plan, floor 1
+             floor-2.jpg       <- floor 2
+             stops/
+               altar-01.jpg    <- your photographs
+               altar-02.jpg
+               ...
+
+     To place a point: open the page with ?edit at the end of the URL
+     (for example index.html?edit), click the spot on the plan, and a ready
+     made entry is copied to your clipboard. Paste it into STOPS.
+     In edit mode you can also drag existing markers to nudge them.
+     ========================================================================== -->
+
+<style>
+:root{
+  --paper:#e7e4da;
+  --paper-deep:#dbd7ca;
+  --paper-edge:#cbc6b6;
+  --ink:#1b201c;
+  --ink-soft:#5f6159;
+  --cinnabar:#ad3420;
+  --cinnabar-deep:#8d2817;
+  --brass:#927233;
+  --sheet:#f1efe7;
+  --serif:"Spectral","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --han:"Noto Serif SC","Spectral",Georgia,serif;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-weight:400;
+  font-size:17px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* faint grain so the paper does not read as flat #RGB */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  opacity:.5;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(146,114,51,.07), transparent 55%),
+    radial-gradient(circle at 80% 70%, rgba(27,32,28,.06), transparent 50%);
+}
+
+a{color:var(--cinnabar-deep)}
+
+.wrap{
+  position:relative;
+  z-index:1;
+  max-width:1280px;
+  margin:0 auto;
+  padding:40px 28px 64px;
+}
+
+/* ---------- header ---------- */
+header.sheet-head{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:24px;
+  align-items:end;
+  padding-bottom:18px;
+  border-bottom:1.5px solid var(--ink);
+  margin-bottom:6px;
+}
+h1{
+  margin:0;
+  font-weight:600;
+  font-size:clamp(2rem,4.4vw,3.1rem);
+  line-height:1.05;
+  letter-spacing:-.015em;
+}
+h1 .han{
+  display:block;
+  font-family:var(--han);
+  font-weight:400;
+  font-size:.46em;
+  letter-spacing:.06em;
+  color:var(--ink-soft);
+  margin-top:.35em;
+}
+.standfirst{
+  margin:14px 0 0;
+  max-width:62ch;
+  color:var(--ink-soft);
+  font-size:1.03rem;
+}
+.filing{
+  text-align:right;
+  font-size:.86rem;
+  line-height:1.5;
+  color:var(--ink-soft);
+  white-space:nowrap;
+}
+.filing b{font-weight:500;color:var(--ink);display:block}
+
+/* ---------- floor tabs ---------- */
+.floors{
+  display:flex;
+  gap:0;
+  margin:22px 0 18px;
+  border-bottom:1px solid var(--paper-edge);
+}
+.floors button{
+  appearance:none;
+  background:none;
+  border:0;
+  border-bottom:2.5px solid transparent;
+  padding:9px 2px 10px;
+  margin-right:30px;
+  font:inherit;
+  font-size:.98rem;
+  color:var(--ink-soft);
+  cursor:pointer;
+}
+.floors button:hover{color:var(--ink)}
+.floors button[aria-selected="true"]{
+  color:var(--ink);
+  border-bottom-color:var(--cinnabar);
+}
+.floors button:focus-visible{outline:2px solid var(--cinnabar);outline-offset:3px}
+
+/* ---------- layout ---------- */
+.board{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 288px;
+  gap:34px;
+  align-items:start;
+}
+@media (max-width:900px){
+  .board{grid-template-columns:1fr;gap:26px}
+  .wrap{padding:28px 18px 48px}
+  header.sheet-head{grid-template-columns:1fr}
+  .filing{text-align:left;white-space:normal}
+}
+
+/* ---------- the plan ---------- */
+.stage{
+  position:relative;
+  background:var(--paper-deep);
+  border:1px solid var(--paper-edge);
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset;
+  overflow:hidden;
+  touch-action:none;
+  cursor:grab;
+  min-height:320px;
+}
+.stage.dragging{cursor:grabbing}
+.canvas{
+  position:relative;
+  transform-origin:0 0;
+  width:100%;
+}
+.canvas img.plan{
+  display:block;
+  width:100%;
+  height:auto;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+.plan-missing{
+  aspect-ratio:4/3;
+  display:grid;
+  place-content:center;
+  text-align:center;
+  gap:6px;
+  padding:24px;
+  color:var(--ink-soft);
+  background:
+    repeating-linear-gradient(45deg,rgba(27,32,28,.035) 0 10px,transparent 10px 20px);
+}
+.plan-missing code{
+  font-family:var(--serif);
+  font-style:italic;
+  color:var(--cinnabar-deep);
+}
+
+/* markers: seal chops */
+.marker{
+  position:absolute;
+  transform:translate(-50%,-50%);
+  padding:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+  z-index:2;
+}
+.marker .chop{
+  display:grid;
+  place-content:center;
+  width:30px;height:30px;
+  background:var(--cinnabar);
+  color:#f6efe4;
+  font-size:.92rem;
+  font-weight:500;
+  line-height:1;
+  border-radius:2px;
+  box-shadow:0 1px 5px rgba(27,32,28,.35);
+  transition:background .15s ease, transform .15s ease;
+  transform-origin:center;
+}
+.marker:hover .chop,
+.marker.active .chop{background:var(--cinnabar-deep);transform:scale(1.12)}
+.marker:focus-visible{outline:none}
+.marker:focus-visible .chop{outline:2.5px solid var(--ink);outline-offset:3px}
+.marker .label{
+  position:absolute;
+  left:50%;
+  top:calc(100% + 7px);
+  transform:translateX(-50%);
+  white-space:nowrap;
+  background:var(--ink);
+  color:var(--paper);
+  font-size:.78rem;
+  padding:3px 8px;
+  border-radius:2px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .13s ease;
+}
+.marker:hover .label,.marker:focus-visible .label{opacity:1}
+
+.zoom{
+  position:absolute;
+  right:12px;bottom:12px;
+  display:flex;
+  flex-direction:column;
+  z-index:3;
+  border:1px solid var(--paper-edge);
+  background:var(--sheet);
+  border-radius:2px;
+  overflow:hidden;
+}
+.zoom button{
+  appearance:none;border:0;background:none;
+  width:34px;height:32px;
+  font:inherit;font-size:1rem;color:var(--ink);
+  cursor:pointer;
+}
+.zoom button+button{border-top:1px solid var(--paper-edge)}
+.zoom button:hover{background:var(--paper-deep)}
+
+/* ---------- index list ---------- */
+.index h2{
+  margin:0 0 10px;
+  font-size:.95rem;
+  font-weight:600;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--paper-edge);
+}
+.index ol{list-style:none;margin:0;padding:0}
+.index li+li{border-top:1px solid rgba(203,198,182,.7)}
+.index button{
+  display:grid;
+  grid-template-columns:24px 1fr;
+  gap:11px;
+  width:100%;
+  text-align:left;
+  background:none;border:0;
+  font:inherit;
+  color:var(--ink);
+  padding:11px 4px;
+  cursor:pointer;
+}
+.index button:hover{background:rgba(27,32,28,.045)}
+.index button:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px}
+.index .n{color:var(--cinnabar-deep);font-variant-numeric:tabular-nums}
+.index .t{font-weight:500;line-height:1.35}
+.index .k{display:block;font-weight:400;font-size:.87rem;color:var(--ink-soft);margin-top:2px}
+.index .k .han{font-family:var(--han)}
+
+/* ---------- detail sheet ---------- */
+.scrim{
+  position:fixed;inset:0;
+  background:rgba(27,32,28,.45);
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease;
+  z-index:40;
+}
+.scrim.open{opacity:1;pointer-events:auto}
+
+.detail{
+  position:fixed;
+  top:0;right:0;bottom:0;
+  width:min(560px,92vw);
+  background:var(--sheet);
+  border-left:1px solid var(--paper-edge);
+  box-shadow:-10px 0 40px rgba(27,32,28,.2);
+  transform:translateX(102%);
+  transition:transform .26s cubic-bezier(.3,.7,.3,1);
+  z-index:50;
+  display:flex;
+  flex-direction:column;
+}
+.detail.open{transform:none}
+@media (max-width:620px){
+  .detail{
+    width:100%;top:auto;height:92vh;
+    border-left:0;border-top:1px solid var(--paper-edge);
+    transform:translateY(102%);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .detail,.scrim,.marker .chop,.marker .label{transition:none}
+}
+
+.detail-top{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:22px 26px 16px;
+  border-bottom:1px solid var(--paper-edge);
+}
+.detail-top .chop-static{
+  flex:0 0 auto;
+  width:30px;height:30px;
+  display:grid;place-content:center;
+  background:var(--cinnabar);color:#f6efe4;
+  border-radius:2px;font-size:.92rem;margin-top:5px;
+}
+.detail h3{margin:0;font-size:1.5rem;font-weight:600;line-height:1.2}
+.detail .han-name{font-family:var(--han);color:var(--ink-soft);font-size:1rem;margin-top:4px;display:block}
+.closer{
+  margin-left:auto;
+  appearance:none;background:none;border:1px solid var(--paper-edge);
+  border-radius:2px;
+  width:32px;height:32px;
+  font:inherit;font-size:1.1rem;line-height:1;
+  color:var(--ink-soft);cursor:pointer;
+}
+.closer:hover{background:var(--paper-deep);color:var(--ink)}
+
+.detail-body{overflow-y:auto;padding:0 26px 34px}
+
+.gallery{margin:20px 0 6px}
+.frame{
+  position:relative;
+  background:var(--paper-deep);
+  border:1px solid var(--paper-edge);
+}
+.frame img{display:block;width:100%;height:auto}
+.frame .missing{
+  aspect-ratio:4/3;display:grid;place-content:center;text-align:center;
+  padding:18px;color:var(--ink-soft);font-style:italic;font-size:.9rem;
+}
+.caption{margin:9px 2px 0;font-size:.9rem;color:var(--ink-soft);line-height:1.5}
+.thumbs{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.thumbs button{
+  width:62px;height:48px;padding:0;
+  border:1px solid var(--paper-edge);background:var(--paper-deep);
+  cursor:pointer;overflow:hidden;
+}
+.thumbs button[aria-current="true"]{border-color:var(--cinnabar);border-width:2px}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+
+.detail-body p{margin:1em 0;max-width:64ch}
+.detail-body p:first-of-type{margin-top:1.1em}
+
+.facts{
+  margin:22px 0 0;
+  border-top:1px solid var(--paper-edge);
+}
+.facts div{
+  display:grid;
+  grid-template-columns:132px 1fr;
+  gap:14px;
+  padding:9px 0;
+  border-bottom:1px solid rgba(203,198,182,.7);
+  font-size:.93rem;
+}
+.facts dt{color:var(--ink-soft);margin:0}
+.facts dd{margin:0}
+.facts dd .han{font-family:var(--han)}
+
+footer.colophon{
+  margin-top:46px;padding-top:16px;
+  border-top:1px solid var(--paper-edge);
+  color:var(--ink-soft);font-size:.87rem;
+  max-width:70ch;
+}
+
+/* ---------- edit mode ---------- */
+.editbar{
+  display:none;
+  align-items:center;
+  gap:12px;
+  margin:0 0 14px;
+  padding:10px 14px;
+  background:var(--ink);
+  color:var(--paper);
+  font-size:.9rem;
+  border-radius:2px;
+}
+body.editing .editbar{display:flex}
+body.editing .stage{cursor:crosshair}
+.editbar b{font-weight:500;color:#e9c87a}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+  background:var(--ink);color:var(--paper);
+  padding:11px 18px;border-radius:2px;font-size:.92rem;
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;
+  z-index:80;max-width:88vw;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="sheet-head">
+    <div>
+      <h1 id="site-title">Shop Survey<span class="han" id="site-han"></span></h1>
+      <p class="standfirst" id="site-intro"></p>
+    </div>
+    <div class="filing" id="site-filing"></div>
+  </header>
+
+  <div class="editbar">
+    <span>Placement mode is on. Click the plan to copy a new stop, or drag a marker to move it.</span>
+    <b id="edit-readout"></b>
+  </div>
+
+  <nav class="floors" id="floors" role="tablist" aria-label="Floors"></nav>
+
+  <div class="board">
+    <div class="stage" id="stage">
+      <div class="canvas" id="canvas"></div>
+      <div class="zoom">
+        <button type="button" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out">−</button>
+        <button type="button" id="zfit" aria-label="Fit plan to window">⤢</button>
+      </div>
+    </div>
+
+    <aside class="index">
+      <h2 id="index-head">Stops on this floor</h2>
+      <ol id="index-list"></ol>
+    </aside>
+  </div>
+
+  <footer class="colophon" id="colophon"></footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<section class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabindex="-1">
+  <div class="detail-top">
+    <span class="chop-static" id="detail-n"></span>
+    <div>
+      <h3 id="detail-title"></h3>
+      <span class="han-name" id="detail-han"></span>
+    </div>
+    <button type="button" class="closer" id="detail-close" aria-label="Close">✕</button>
+  </div>
+  <div class="detail-body" id="detail-body"></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+
+<!-- ==========================================================================
+     ↓↓↓ EDIT FROM HERE ↓↓↓
+     ========================================================================== -->
+<script id="data">
+
+const SITE = {
+  title:    "Golden Lotus Religious Goods",   // shop name, in English
+  titleHan: "金蓮佛具",                        // optional Chinese name, "" to hide
+  intro:    "A room by room survey of a neighbourhood shop supplying altars, offerings and protective objects to Chinese Buddhist and Taoist households. Click a marker to see what sits there and what it is for.",
+  filing: [                                   // small block at the top right
+    "Field visit, 14 November 2026",
+    "Photographs and plan by Dillon",
+    "Buddhism 101, final project"
+  ],
+  colophon: "Objects are described as the shopkeeper explained their use, with ritual context drawn from course readings. Measurements are approximate."
+};
+
+const FLOORS = [
+  { id: "g",  name: "Ground floor", image: "images/floor-1.jpg" },
+  { id: "u",  name: "Upper floor",  image: "images/floor-2.jpg" }
+];
+
+/* Each stop: x and y are percentages of the plan image, from its top left
+   corner. Get them by opening this page with ?edit and clicking the spot. */
+const STOPS = [
+  {
+    id: "incense-wall",
+    floor: "g",
+    x: 28.0,
+    y: 38.5,
+    title: "Incense wall",
+    titleHan: "香",                 // optional, "" to hide
+    images: [
+      { src: "images/stops/incense-01.jpg", caption: "Boxed stick incense sorted by length and by temple." },
+      { src: "images/stops/incense-02.jpg", caption: "Loose sandalwood coils sold by weight." }
+    ],
+    body: [
+      "Replace this with your own writeup. One string per paragraph, as many as you want.",
+      "A second paragraph on what the object does ritually, and anything the shopkeeper told you about who buys it."
+    ],
+    facts: [                        // optional, delete the whole line if unused
+      ["Materials", "Sandalwood, agarwood, bamboo core"],
+      ["Used for", "Daily offerings at a home altar"],
+      ["Price range", "$4 to $60"]
+    ]
+  },
+  {
+    id: "paper-offerings",
+    floor: "u",
+    x: 61.0,
+    y: 52.0,
+    title: "Joss paper and paper goods",
+    titleHan: "紙紮",
+    images: [
+      { src: "images/stops/paper-01.jpg", caption: "Stacked spirit money behind the counter." }
+    ],
+    body: [
+      "Second example stop, on the upper floor."
+    ]
+  }
+];
+
+</script>
+<!-- ==========================================================================
+     ↑↑↑ EDIT TO HERE ↑↑↑   Nothing below needs changing.
+     ========================================================================== -->
+
+
+<script>
+(function () {
+  "use strict";
+
+  const EDIT = new URLSearchParams(location.search).has("edit");
+  if (EDIT) document.body.classList.add("editing");
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), canvas = $("canvas");
+  const detail = $("detail"), scrim = $("scrim");
+  const toastEl = $("toast");
+
+  let currentFloor = FLOORS[0] ? FLOORS[0].id : null;
+  let openStopId = null;
+  let gallery = { stop: null, i: 0 };
+  let lastFocus = null;
+
+  /* ---------- header ---------- */
+  document.title = SITE.title;
+  $("site-title").firstChild.nodeValue = SITE.title;
+  $("site-han").textContent = SITE.titleHan || "";
+  $("site-intro").textContent = SITE.intro || "";
+  $("site-filing").innerHTML = (SITE.filing || [])
+    .map((l, i) => (i === 0 ? "<b>" + esc(l) + "</b>" : esc(l)))
+    .join("<br>");
+  $("colophon").textContent = SITE.colophon || "";
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+  const onFloor = (fid) => STOPS.filter((s) => s.floor === fid);
+  const numberOf = (stop) => onFloor(stop.floor).indexOf(stop) + 1;
+
+  /* ---------- floor tabs ---------- */
+  const floorsNav = $("floors");
+  if (FLOORS.length > 1) {
+    FLOORS.forEach((f) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.textContent = f.name;
+      b.addEventListener("click", () => setFloor(f.id));
+      b.dataset.floor = f.id;
+      floorsNav.appendChild(b);
+    });
+  } else {
+    floorsNav.style.display = "none";
+  }
+
+  function setFloor(fid) {
+    currentFloor = fid;
+    closeDetail();
+    [...floorsNav.children].forEach((b) =>
+      b.setAttribute("aria-selected", String(b.dataset.floor === fid)));
+    drawPlan();
+    drawIndex();
+    resetView();
+  }
+
+  /* ---------- plan ---------- */
+  function drawPlan() {
+    const floor = FLOORS.find((f) => f.id === currentFloor);
+    canvas.innerHTML = "";
+    if (!floor) return;
+
+    const img = new Image();
+    img.className = "plan";
+    img.alt = floor.name + " plan";
+    img.draggable = false;
+    img.onerror = () => {
+      const ph = document.createElement("div");
+      ph.className = "plan-missing";
+      ph.innerHTML = "<div>Drop your plan for this floor at</div><code>" +
+        esc(floor.image) + "</code><div>then reload.</div>";
+      img.replaceWith(ph);
+    };
+    img.src = floor.image;
+    canvas.appendChild(img);
+
+    onFloor(currentFloor).forEach((stop, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "marker";
+      b.style.left = stop.x + "%";
+      b.style.top = stop.y + "%";
+      b.dataset.id = stop.id;
+      b.setAttribute("aria-label", "Stop " + (i + 1) + ", " + stop.title);
+      b.innerHTML = '<span class="chop">' + (i + 1) + "</span>" +
+        '<span class="label">' + esc(stop.title) + "</span>";
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!draggedMarker) openDetail(stop.id);
+      });
+      if (EDIT) b.addEventListener("pointerdown", startMarkerDrag);
+      canvas.appendChild(b);
+    });
+    counterScale();
+  }
+
+  function drawIndex() {
+    const list = $("index-list");
+    list.innerHTML = "";
+    const stops = onFloor(currentFloor);
+    $("index-head").textContent =
+      stops.length + (stops.length === 1 ? " stop here" : " stops here");
+    stops.forEach((stop, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML =
+        '<span class="n">' + (i + 1) + "</span>" +
+        '<span class="t">' + esc(stop.title) +
+        (stop.titleHan ? '<span class="k"><span class="han">' + esc(stop.titleHan) + "</span></span>" : "") +
+        "</span>";
+      b.addEventListener("click", () => openDetail(stop.id));
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- zoom and pan ---------- */
+  let z = 1, tx = 0, ty = 0;
+
+  function apply() {
+    canvas.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + z + ")";
+    counterScale();
+  }
+  function counterScale() {
+    const inv = 1 / z;
+    canvas.querySelectorAll(".marker").forEach((m) => {
+      m.style.transform = "translate(-50%,-50%) scale(" + inv + ")";
+    });
+  }
+  function resetView() { z = 1; tx = 0; ty = 0; apply(); }
+
+  function zoomAt(factor, cx, cy) {
+    const next = Math.min(6, Math.max(1, z * factor));
+    const r = stage.getBoundingClientRect();
+    const px = (cx - r.left - tx) / z;
+    const py = (cy - r.top - ty) / z;
+    tx = cx - r.left - px * next;
+    ty = cy - r.top - py * next;
+    z = next;
+    clamp();
+    apply();
+  }
+  function clamp() {
+    const r = stage.getBoundingClientRect();
+    const w = canvas.offsetWidth * z, h = canvas.offsetHeight * z;
+    tx = w <= r.width ? (r.width - w) / 2 : Math.min(0, Math.max(r.width - w, tx));
+    ty = h <= r.height ? 0 : Math.min(0, Math.max(r.height - h, ty));
+  }
+
+  $("zin").addEventListener("click", () => {
+    const r = stage.getBoundingClientRect();
+    zoomAt(1.4, r.left + r.width / 2, r.top + r.height / 2);
+  });
+  $("zout").addEventListener("click", () => {
+    const r = stage.getBoundingClientRect();
+    zoomAt(1 / 1.4, r.left + r.width / 2, r.top + r.height / 2);
+  });
+  $("zfit").addEventListener("click", resetView);
+
+  stage.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && Math.abs(e.deltaY) < 2) return;
+    e.preventDefault();
+    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
+  }, { passive: false });
+
+  let panning = null;
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".marker") || e.target.closest(".zoom")) return;
+    panning = { x: e.clientX, y: e.clientY, tx, ty, moved: 0 };
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.add("dragging");
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!panning) return;
+    const dx = e.clientX - panning.x, dy = e.clientY - panning.y;
+    panning.moved = Math.max(panning.moved, Math.abs(dx) + Math.abs(dy));
+    tx = panning.tx + dx;
+    ty = panning.ty + dy;
+    clamp();
+    apply();
+  });
+  stage.addEventListener("pointerup", (e) => {
+    const was = panning;
+    panning = null;
+    stage.classList.remove("dragging");
+    if (EDIT && was && was.moved < 5) capturePoint(e);
+  });
+  stage.addEventListener("pointercancel", () => {
+    panning = null;
+    stage.classList.remove("dragging");
+  });
+  window.addEventListener("resize", () => { clamp(); apply(); });
+
+  /* ---------- detail sheet ---------- */
+  function openDetail(id) {
+    const stop = STOPS.find((s) => s.id === id);
+    if (!stop) return;
+    if (stop.floor !== currentFloor) setFloor(stop.floor);
+    openStopId = id;
+    gallery = { stop: stop, i: 0 };
+    lastFocus = document.activeElement;
+
+    canvas.querySelectorAll(".marker").forEach((m) =>
+      m.classList.toggle("active", m.dataset.id === id));
+
+    $("detail-n").textContent = numberOf(stop);
+    $("detail-title").textContent = stop.title;
+    $("detail-han").textContent = stop.titleHan || "";
+    $("detail-han").style.display = stop.titleHan ? "block" : "none";
+
+    const body = $("detail-body");
+    body.innerHTML = "";
+    body.scrollTop = 0;
+
+    if (stop.images && stop.images.length) body.appendChild(buildGallery(stop));
+    (stop.body || []).forEach((p) => {
+      const el = document.createElement("p");
+      el.textContent = p;
+      body.appendChild(el);
+    });
+    if (stop.facts && stop.facts.length) {
+      const dl = document.createElement("dl");
+      dl.className = "facts";
+      stop.facts.forEach(([k, v]) => {
+        const row = document.createElement("div");
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = k;
+        dd.innerHTML = esc(v).replace(/([\u3400-\u9fff\uf900-\ufaff]+)/g,
+          '<span class="han">$1</span>');
+        row.append(dt, dd);
+        dl.appendChild(row);
+      });
+      body.appendChild(dl);
+    }
+
+    scrim.classList.add("open");
+    detail.classList.add("open");
+    detail.focus();
+  }
+
+  function buildGallery(stop) {
+    const wrap = document.createElement("div");
+    wrap.className = "gallery";
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    const cap = document.createElement("p");
+    cap.className = "caption";
+    wrap.append(frame, cap);
+
+    function show(i) {
+      gallery.i = i;
+      const item = stop.images[i];
+      frame.innerHTML = "";
+      const im = new Image();
+      im.alt = item.caption || stop.title;
+      im.onerror = () => {
+        const d = document.createElement("div");
+        d.className = "missing";
+        d.textContent = "Photograph goes at " + item.src;
+        im.replaceWith(d);
+      };
+      im.src = item.src;
+      frame.appendChild(im);
+      cap.textContent = item.caption || "";
+      wrap.querySelectorAll(".thumbs button").forEach((b, bi) =>
+        b.setAttribute("aria-current", String(bi === i)));
+    }
+
+    if (stop.images.length > 1) {
+      const thumbs = document.createElement("div");
+      thumbs.className = "thumbs";
+      stop.images.forEach((item, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", "Photograph " + (i + 1));
+        const t = new Image();
+        t.src = item.src;
+        t.alt = "";
+        t.onerror = () => { b.textContent = i + 1; };
+        b.appendChild(t);
+        b.addEventListener("click", () => show(i));
+        thumbs.appendChild(b);
+      });
+      wrap.appendChild(thumbs);
+    }
+    show(0);
+    return wrap;
+  }
+
+  function closeDetail() {
+    openStopId = null;
+    detail.classList.remove("open");
+    scrim.classList.remove("open");
+    canvas.querySelectorAll(".marker").forEach((m) => m.classList.remove("active"));
+    if (lastFocus && lastFocus.isConnected) lastFocus.focus();
+  }
+
+  $("detail-close").addEventListener("click", closeDetail);
+  scrim.addEventListener("click", closeDetail);
+  document.addEventListener("keydown", (e) => {
+    if (!openStopId) return;
+    if (e.key === "Escape") closeDetail();
+    if (gallery.stop && gallery.stop.images && gallery.stop.images.length > 1) {
+      const n = gallery.stop.images.length;
+      if (e.key === "ArrowRight") document.querySelectorAll(".thumbs button")[(gallery.i + 1) % n].click();
+      if (e.key === "ArrowLeft") document.querySelectorAll(".thumbs button")[(gallery.i - 1 + n) % n].click();
+    }
+  });
+
+  /* ---------- placement mode ---------- */
+  let draggedMarker = null;
+
+  function pct(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: +(((clientX - r.left) / r.width) * 100).toFixed(1),
+      y: +(((clientY - r.top) / r.height) * 100).toFixed(1)
+    };
+  }
+
+  function capturePoint(e) {
+    const p = pct(e.clientX, e.clientY);
+    if (p.x < 0 || p.x > 100 || p.y < 0 || p.y > 100) return;
+    const tpl =
+'  {\n' +
+'    id: "new-stop-' + (STOPS.length + 1) + '",\n' +
+'    floor: "' + currentFloor + '",\n' +
+'    x: ' + p.x + ',\n' +
+'    y: ' + p.y + ',\n' +
+'    title: "",\n' +
+'    titleHan: "",\n' +
+'    images: [\n' +
+'      { src: "images/stops/.jpg", caption: "" }\n' +
+'    ],\n' +
+'    body: [\n' +
+'      ""\n' +
+'    ],\n' +
+'    facts: [\n' +
+'      ["", ""]\n' +
+'    ]\n' +
+'  },';
+    copy(tpl);
+    $("edit-readout").textContent = "x: " + p.x + ", y: " + p.y;
+    toast("Stop copied. Paste it into STOPS.");
+  }
+
+  function startMarkerDrag(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget;
+    const stop = STOPS.find((s) => s.id === el.dataset.id);
+    draggedMarker = { el: el, stop: stop };
+    el.setPointerCapture(e.pointerId);
+
+    const move = (ev) => {
+      const p = pct(ev.clientX, ev.clientY);
+      el.style.left = p.x + "%";
+      el.style.top = p.y + "%";
+      $("edit-readout").textContent = stop.id + "  x: " + p.x + ", y: " + p.y;
+    };
+    const up = (ev) => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      const p = pct(ev.clientX, ev.clientY);
+      stop.x = p.x; stop.y = p.y;
+      copy("x: " + p.x + ",\ny: " + p.y + ",");
+      toast(stop.id + " moved to x " + p.x + ", y " + p.y + ". Coordinates copied.");
+      setTimeout(() => { draggedMarker = null; }, 0);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+  }
+
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => console.log(text));
+    } else {
+      console.log(text);
+    }
+  }
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  /* ---------- go ---------- */
+  setFloor(currentFloor);
+  if (location.hash) {
+    const s = STOPS.find((x) => x.id === location.hash.slice(1));
+    if (s) openDetail(s.id);
+  }
+})();
+</script>
+</body>
+</html>
