@@ -18,12 +18,12 @@
          shop-map/
            index.html             <- this file
            images/
-             floor-1.png          <- each area exported on its own
-             floor-2.png
-             outside.png
-             stops/
-               incense-01.jpg     <- your photographs
-               altar-01.jpg
+             shop/                <- the three area plans
+               floor-1.png
+               floor-2.png
+               outside.png
+             stops/               <- the photographs
+               altar_wide.jpg
                ...
 
      To place a point: open the page with ?edit at the end of the URL
@@ -123,6 +123,15 @@ h1 .han{
   white-space:nowrap;
 }
 .filing b{font-weight:500;color:var(--ink);display:block}
+
+img.cover{
+  display:none;
+  width:100%;
+  height:clamp(180px,26vw,320px);
+  object-fit:cover;
+  margin:22px 0 0;
+  border:1px solid var(--paper-edge);
+}
 
 /* ---------- floor tabs ---------- */
 .floors{
@@ -473,6 +482,8 @@ body.editing .stage{cursor:crosshair}
     <div class="filing" id="site-filing"></div>
   </header>
 
+  <img class="cover" id="site-cover" alt="">
+
   <div class="editbar">
     <span>Placement mode is on. Click the plan to copy a new stop, or drag a marker to move it.</span>
     <b id="edit-readout"></b>
@@ -522,33 +533,126 @@ body.editing .stage{cursor:crosshair}
 <script id="data">
 
 const SITE = {
-  title:    "Shop name goes here",            // shop name, in English
-  titleHan: "",                               // optional Chinese name, "" to hide
+  title:    "Sing Yu Hong",
+  titleHan: "聖裕行",
   intro:    "A room by room survey of a neighbourhood shop supplying altars, offerings and protective objects to Chinese Buddhist and Taoist households. Click a marker to see what sits there and what it is for.",
+  cover:    "images/stops/full_view_front.jpg",   // banner at the top; set to "" to remove
   filing: [                                   // small block at the top right
     "Field visit, November 2026",
-    "Photographs and plan by Dillon",
+    "Photographs and plan by Kadon",
     "Buddhism class, creative project"
   ],
   colophon: "Objects are described as the shopkeeper explained their use, with ritual context drawn from course readings. Measurements are approximate."
 };
 
-/* The three areas. Export each one on its own and drop it in images/. */
+/* The three areas. Plan exports live in images/shop/. */
 const AREAS = [
-  { id: "f1",  name: "First floor",  image: "images/floor-1.png" },
-  { id: "f2",  name: "Second floor", image: "images/floor-2.png" },
-  { id: "out", name: "Outside",      image: "images/outside.png" }
+  { id: "f1",  name: "First floor",  image: "images/shop/floor-1.png" },
+  { id: "f2",  name: "Second floor", image: "images/shop/floor-2.png" },
+  { id: "out", name: "Outside",      image: "images/shop/outside.png" }
 ];
 
-/* Each stop: x and y are percentages of its area image, from the top left
-   corner. The values below are rough guesses from your sketch, so open the
-   page with ?edit, drag each marker into place, and paste the copied
+/* x and y are percentages of the area image, from its top left corner.
+   Open the page with ?edit, drag each marker into place, paste the copied
    coordinates back in here.
 
    In "body", a plain line is a paragraph and a line starting with "- " is a
-   bullet. Indent by two spaces per level to nest a bullet under the one
-   above it. */
+   bullet. Indent two spaces per level to nest. */
 const STOPS = [
+  {
+    id: "incense",
+    area: "f1",
+    x: 48.0,
+    y: 8.0,
+    title: "Incense wall",
+    titleHan: "香",
+    images: [
+      { src: "images/stops/incense.jpg" }
+    ],
+    body: [
+      ""
+    ]
+  },
+  {
+    id: "paper-offerings",
+    area: "f1",
+    x: 56.0,
+    y: 52.0,
+    title: "Paper offerings",
+    titleHan: "紙紮",
+    images: [
+      { src: "images/stops/paper_offering_joss_paper.jpg" },
+      { src: "images/stops/paper_offering_money.jpg" },
+      { src: "images/stops/paper_offering_guanyin_gold.jpg" },
+      { src: "images/stops/paper_offering_guanyin_lotus.jpg" },
+      { src: "images/stops/paper_offering_guanyin.jpg" },
+      { src: "images/stops/paper_offering_clothing.jpg" },
+      { src: "images/stops/paper_offering_luxury.jpg" },
+      { src: "images/stops/paper_offering_donation.jpg" }
+    ],
+    body: [
+      "- Gold and silver and money, used for currency for spirits",
+      "  - Either for spirits bothering (resolving issues) or it\u2019s offering (donation, goodness of heart)",
+      "- The white lotus and red with heads are offered to Gods, praying offerings (because we ask), or just good luck",
+      "- The red with the pink text, specific preset offering for certain Gods or ancestors",
+      "- Clothes, accessories are for spirits"
+    ]
+  },
+  {
+    id: "wearables",
+    area: "f1",
+    x: 22.0,
+    y: 50.0,
+    title: "Amulets and wearables",
+    titleHan: "",
+    images: [
+      { src: "images/stops/amulet_zodiac_pendant.jpg" },
+      { src: "images/stops/amulet_explanation.jpg" },
+      { src: "images/stops/amulet_wearables.jpg" },
+      { src: "images/stops/amulet_bracelets.jpg" },
+      { src: "images/stops/amulet_bracelets_2.jpg" },
+      { src: "images/stops/amulet_bracelets_3.jpg" },
+      { src: "images/stops/tai_sui_signs.jpg" }
+    ],
+    body: [
+      "- Chinese Zodiac Guardian Buddha Obsidian Pendant",
+      "  - Mainly for protection, chase spirit (need a God to bestow power), Guanyin permission",
+      "  - Different for each Zodiac animal, pairs a specific Bodhisattva with an animal",
+      "- Bracelets and necklaces, \u201cactivated\u201d after thousands of chanting, protection",
+      "- The materials don\u2019t have much difference. Expensive or cheap",
+      "  - It\u2019s more about the chanting and power bestowed on it",
+      "  - Others have certain meaning, protection vs other projects"
+    ]
+  },
+  {
+    id: "calendar",
+    area: "f1",
+    x: 26.0,
+    y: 62.0,
+    title: "Calendar",
+    titleHan: "通勝",
+    images: [
+      { src: "images/stops/calendar.jpg" }
+    ],
+    body: [
+      "- Selected dates most effective, pray and give offering on those days",
+      "- Why is the 1st and 15th of lunar calendar relevant: those are the days in which some of the Gods will come down, bribe them lol"
+    ]
+  },
+  {
+    id: "register",
+    area: "f1",
+    x: 20.0,
+    y: 69.0,
+    title: "Register and merit box",
+    titleHan: "功德箱",
+    images: [
+      { src: "images/stops/register.jpg" }
+    ],
+    body: [
+      ""
+    ]
+  },
   {
     id: "altar",
     area: "f2",
@@ -557,7 +661,8 @@ const STOPS = [
     title: "Altar",
     titleHan: "神臺",
     images: [
-      { src: "images/stops/altar-01.jpg", caption: "One photograph only, taken out of respect for the altar." }
+      { src: "images/stops/altar_wide.jpg" },
+      { src: "images/stops/altar_pray_playback.jpg" }
     ],
     body: [
       "- Flowers, fruit (buddha\u2019s hand, apples, oranges, bananas, pomelos), peanuts, tea",
@@ -595,7 +700,9 @@ const STOPS = [
     title: "Lanterns",
     titleHan: "燈",
     images: [
-      { src: "images/stops/lanterns-01.jpg", caption: "" }
+      { src: "images/stops/lantern_wide.jpg" },
+      { src: "images/stops/lantern_close.jpg" },
+      { src: "images/stops/lantern_off.jpg" }
     ],
     body: [
       "- On every lantern is name of the main person of the household (typically man, if not exist then the woman) and their address",
@@ -619,73 +726,6 @@ const STOPS = [
     ]
   },
   {
-    id: "paper-offerings",
-    area: "f1",
-    x: 56.0,
-    y: 52.0,
-    title: "Paper offerings",
-    titleHan: "紙紮",
-    images: [
-      { src: "images/stops/paper-01.jpg", caption: "" }
-    ],
-    body: [
-      "- Gold and silver and money, used for currency for spirits",
-      "  - Either for spirits bothering (resolving issues) or it\u2019s offering (donation, goodness of heart)",
-      "- The white lotus and red with heads are offered to Gods, praying offerings (because we ask), or just good luck",
-      "- The red with the pink text, specific preset offering for certain Gods or ancestors",
-      "- Clothes, accessories are for spirits"
-    ]
-  },
-  {
-    id: "wearables",
-    area: "f1",
-    x: 22.0,
-    y: 50.0,
-    title: "Amulets and wearables",
-    titleHan: "",
-    images: [
-      { src: "images/stops/wearables-01.jpg", caption: "" }
-    ],
-    body: [
-      "- Chinese Zodiac Guardian Buddha Obsidian Pendant",
-      "  - Mainly for protection, chase spirit (need a God to bestow power), Guanyin permission",
-      "  - Different for each Zodiac animal, pairs a specific Bodhisattva with an animal",
-      "- Bracelets and necklaces, \u201cactivated\u201d after thousands of chanting, protection",
-      "- The materials don\u2019t have much difference. Expensive or cheap",
-      "  - It\u2019s more about the chanting and power bestowed on it",
-      "  - Others have certain meaning, protection vs other projects"
-    ]
-  },
-  {
-    id: "calendar",
-    area: "f1",
-    x: 22.0,
-    y: 62.0,
-    title: "Calendar",
-    titleHan: "通勝",
-    images: [
-      { src: "images/stops/calendar-01.jpg", caption: "" }
-    ],
-    body: [
-      "- Selected dates most effective, pray and give offering on those days",
-      "- Why is the 1st and 15th of lunar calendar relevant: those are the days in which some of the Gods will come down, bribe them lol"
-    ]
-  },
-  {
-    id: "incense",
-    area: "f1",
-    x: 48.0,
-    y: 8.0,
-    title: "Incense wall",
-    titleHan: "香",
-    images: [
-      { src: "images/stops/incense-01.jpg", caption: "" }
-    ],
-    body: [
-      ""
-    ]
-  },
-  {
     id: "burning",
     area: "out",
     x: 22.0,
@@ -693,7 +733,8 @@ const STOPS = [
     title: "Burning furnace",
     titleHan: "化寶爐",
     images: [
-      { src: "images/stops/furnace-01.jpg", caption: "" }
+      { src: "images/stops/outside_furnace.jpg" },
+      { src: "images/stops/full_view_back.jpg" }
     ],
     body: [
       "- Burning, send over to ancestors and spirits and Gods",
@@ -702,6 +743,7 @@ const STOPS = [
     ]
   }
 ];
+
 
 
 </script>
@@ -736,6 +778,12 @@ const STOPS = [
     .map((l, i) => (i === 0 ? "<b>" + esc(l) + "</b>" : esc(l)))
     .join("<br>");
   $("colophon").textContent = SITE.colophon || "";
+
+  if (SITE.cover) {
+    const c = $("site-cover");
+    c.onload = () => { c.style.display = "block"; };
+    c.src = SITE.cover;
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, (c) =>
