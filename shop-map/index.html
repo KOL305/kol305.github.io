@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
 
 <!-- ==========================================================================
-     EVERYTHING YOU EDIT IS IN THE <script id="data"> BLOCK NEAR THE BOTTOM.
+     EVERYTHING YOU EDIT IS IN THE DATA BLOCK NEAR THE BOTTOM.
      You should not need to touch the CSS or the code below it.
 
      Folder layout this file expects:
@@ -124,16 +124,29 @@ h1 .han{
 }
 .filing b{font-weight:500;color:var(--ink);display:block}
 
-img.cover{
+/* ---------- cover banner ---------- */
+.cover{
   display:none;
+  position:relative;
   width:100%;
   height:clamp(180px,26vw,320px);
-  object-fit:cover;
   margin:22px 0 0;
   border:1px solid var(--paper-edge);
+  background:var(--paper-deep);
+  overflow:hidden;
 }
+.cover img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:0;
+  transition:opacity 1.1s ease;
+}
+.cover img.on{opacity:1}
 
-/* ---------- floor tabs ---------- */
+/* ---------- area tabs ---------- */
 .floors{
   display:flex;
   gap:0;
@@ -340,7 +353,8 @@ img.cover{
   }
 }
 @media (prefers-reduced-motion:reduce){
-  .detail,.scrim,.marker .chop,.marker .label{transition:none}
+  .detail,.scrim,.marker .chop,.marker .label,.cover img{transition:none}
+  .frame img{animation:none}
 }
 
 .detail-top{
@@ -375,7 +389,8 @@ img.cover{
   background:var(--paper-deep);
   border:1px solid var(--paper-edge);
 }
-.frame img{display:block;width:100%;height:auto}
+.frame img{display:block;width:100%;height:auto;animation:frameIn .5s ease}
+@keyframes frameIn{from{opacity:0}to{opacity:1}}
 .frame .missing{
   aspect-ratio:4/3;display:grid;place-content:center;text-align:center;
   padding:18px;color:var(--ink-soft);font-style:italic;font-size:.9rem;
@@ -482,7 +497,7 @@ body.editing .stage{cursor:crosshair}
     <div class="filing" id="site-filing"></div>
   </header>
 
-  <img class="cover" id="site-cover" alt="">
+  <div class="cover" id="site-cover" aria-hidden="true"></div>
 
   <div class="editbar">
     <span>Placement mode is on. Click the plan to copy a new stop, or drag a marker to move it.</span>
@@ -496,8 +511,8 @@ body.editing .stage{cursor:crosshair}
       <div class="canvas" id="canvas"></div>
       <div class="zoom">
         <button type="button" id="zin" aria-label="Zoom in">+</button>
-        <button type="button" id="zout" aria-label="Zoom out">−</button>
-        <button type="button" id="zfit" aria-label="Fit plan to window">⤢</button>
+        <button type="button" id="zout" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="zfit" aria-label="Fit plan to window">&#10226;</button>
       </div>
     </div>
 
@@ -519,7 +534,7 @@ body.editing .stage{cursor:crosshair}
       <h3 id="detail-title"></h3>
       <span class="han-name" id="detail-han"></span>
     </div>
-    <button type="button" class="closer" id="detail-close" aria-label="Close">✕</button>
+    <button type="button" class="closer" id="detail-close" aria-label="Close">&#10005;</button>
   </div>
   <div class="detail-body" id="detail-body"></div>
 </section>
@@ -528,21 +543,24 @@ body.editing .stage{cursor:crosshair}
 
 
 <!-- ==========================================================================
-     ↓↓↓ EDIT FROM HERE ↓↓↓
+     EDIT FROM HERE
      ========================================================================== -->
 <script id="data">
 
 const SITE = {
   title:    "Sing Yu Hong",
-  titleHan: "聖裕行",
-  intro:    "A room by room survey of a neighbourhood shop supplying altars, offerings and protective objects to Chinese Buddhist and Taoist households. Click a marker to see what sits there and what it is for.",
-  cover:    "images/stops/full_view_front.jpg",   // banner at the top; set to "" to remove
+  titleHan: "",
+  intro:    "A Chinese Religion shop in Oakland that sells incense, paper offerings, and amulets. It features an altar and an outside furnace.",
+  cover: [                                    // banner at the top; cycles every 5 seconds
+    "images/stops/full_view_front.jpg",
+    "images/stops/full_view_back.jpg"
+  ],
   filing: [                                   // small block at the top right
     "Field visit, November 2026",
     "Photographs and plan by Kadon",
-    "Buddhism class, creative project"
+    "Chinese C116 Creative Project"
   ],
-  colophon: "Objects are described as the shopkeeper explained their use, with ritual context drawn from course readings. Measurements are approximate."
+  colophon: "The survey was conducted by going through different parts of the store and asking the owner about its use and functionality."
 };
 
 /* The three areas. Plan exports live in images/shop/. */
@@ -564,13 +582,16 @@ const STOPS = [
     area: "f1",
     x: 48.0,
     y: 8.0,
-    title: "Incense wall",
-    titleHan: "香",
+    title: "Assorted Incense",
+    titleHan: "",
     images: [
       { src: "images/stops/incense.jpg" }
     ],
     body: [
-      ""
+      "- Burning incense is said to connect the physical world to the spiritual world.",
+      "- Depending on the type of incense, and the way that it is arranged on the altar, it can be used for different purposes.",
+      "- For connecting with the Gods, it provides a stronger connection but is not necessarily needed.",
+      "- It provides a form of energy for protective spirits, and provides a connection to deities."
     ]
   },
   {
@@ -579,7 +600,7 @@ const STOPS = [
     x: 56.0,
     y: 52.0,
     title: "Paper offerings",
-    titleHan: "紙紮",
+    titleHan: "",
     images: [
       { src: "images/stops/paper_offering_joss_paper.jpg" },
       { src: "images/stops/paper_offering_money.jpg" },
@@ -591,11 +612,16 @@ const STOPS = [
       { src: "images/stops/paper_offering_donation.jpg" }
     ],
     body: [
-      "- Gold and silver and money, used for currency for spirits",
-      "  - Either for spirits bothering (resolving issues) or it\u2019s offering (donation, goodness of heart)",
-      "- The white lotus and red with heads are offered to Gods, praying offerings (because we ask), or just good luck",
-      "- The red with the pink text, specific preset offering for certain Gods or ancestors",
-      "- Clothes, accessories are for spirits"
+      "- The Buddhist principle of donation as part of building good karma infused with traditional Chinese culture to strengthen the practice of burning paper offerings.",
+      "- There are various kinds of paper offerings, each with different purposes and meanings, and are burned to send over to the other world.",
+      '-  Offerings are made to bothering spirits, the Gods, or ancestors to resolve issues or as donation out of the goodness of heart.',
+      "- Money offering comes in many forms:",
+      "  - Gold and silver are used as currency for spirits.",
+      '  - American USD and other currencies are also used by spirits. However their function is for "visiting" the human realm.',
+      "- There are also paper offerings that cater to more specific needs or are less grounded in earthly material wealth.",
+      "  - The white lotus and red with heads are offered to Gods, praying offerings (because we ask), or just good luck.",
+      "  - The red with the pink text, specific preset offering for certain Gods or ancestors.",
+      "- Clothes, accessories (phones, computers), and even paper cars are burned as offerings for spirits."
     ]
   },
   {
@@ -615,28 +641,31 @@ const STOPS = [
       { src: "images/stops/tai_sui_signs.jpg" }
     ],
     body: [
-      "- Chinese Zodiac Guardian Buddha Obsidian Pendant",
-      "  - Mainly for protection, chase spirit (need a God to bestow power), Guanyin permission",
-      "  - Different for each Zodiac animal, pairs a specific Bodhisattva with an animal",
-      "- Bracelets and necklaces, \u201cactivated\u201d after thousands of chanting, protection",
-      "- The materials don\u2019t have much difference. Expensive or cheap",
-      "  - It\u2019s more about the chanting and power bestowed on it",
-      "  - Others have certain meaning, protection vs other projects"
+      "- Amulets and wearables are worn for protection and good luck, and provide a way for the laypractitioner to gain spiritual power even if they don't know the prayers.",
+      "- Chinese Zodiac Guardian Buddha Obsidian Pendant:",
+      "  - Mainly for protection and chasing away spirits (need a God to bestow power).",
+      "  - Interesting, the owner mentions how the difference between actual working pendants and less powerful ones is the need to have a God bestow power on it. Here, Guanyin's permission was requested.",
+      "  - There is a different pendant for each Zodiac animal, and it pairs a specific Bodhisattva with each animal.",
+      "- Bracelets and necklaces are \u201cactivated\u201d after thousands of chanting and provide protection through its stored power.",
+      "- According to the owner, the materials don\u2019t have much difference. Expensive or cheap material is a matter of preference.",
+      "  - The real power comes more from the chanting and power bestowed on it",
+      "  - Some bracelets have certain meanings that protect or give luck in certain ways, but others are just for general use and wear."
     ]
   },
   {
     id: "calendar",
     area: "f1",
-    x: 26.0,
+    x: 12.0,
     y: 62.0,
     title: "Calendar",
-    titleHan: "通勝",
+    titleHan: "",
     images: [
       { src: "images/stops/calendar.jpg" }
     ],
     body: [
-      "- Selected dates most effective, pray and give offering on those days",
-      "- Why is the 1st and 15th of lunar calendar relevant: those are the days in which some of the Gods will come down, bribe them lol"
+      "- Depending on the day, certain activities are more auspicious than others, and the calendar provides information on which days are best for certain activities.",
+      "- As a result, most people choose to pray and give offering on those days.",
+      "- For example, the 1st and 15th of lunar calendar is relevant because according to tradition, those are the days in which some of the Gods will come down, and so offerings gain more traction."
     ]
   },
   {
@@ -645,12 +674,13 @@ const STOPS = [
     x: 20.0,
     y: 69.0,
     title: "Register and merit box",
-    titleHan: "功德箱",
+    titleHan: "",
     images: [
       { src: "images/stops/register.jpg" }
     ],
     body: [
-      ""
+      "- There is a donation box for customers to donate to the store tucked away on the counter.",
+      "- The iconograph of the sweets container is a lotus, which is associated with Buddhism and is a symbol of purity and enlightenment."
     ]
   },
   {
@@ -659,37 +689,36 @@ const STOPS = [
     x: 93.0,
     y: 18.0,
     title: "Altar",
-    titleHan: "神臺",
+    titleHan: "",
     images: [
       { src: "images/stops/altar_wide.jpg" },
       { src: "images/stops/altar_pray_playback.jpg" }
     ],
     body: [
-      "- Flowers, fruit (buddha\u2019s hand, apples, oranges, bananas, pomelos), peanuts, tea",
-      "- Burning incense, connection with the other world",
-      "  - Not necessarily needed but it provides stronger connection",
-      "  - Provides a form of energy for protective spirits, connection to deities",
+      "- On the altar are flowers, fruit (buddha\u2019s hand, apples, oranges, bananas, pomelos), peanuts, and tea brewed every day.",
       "- Figures are ordered in importance from right to left (to the deities, left to right)",
-      "  - Long Mu, Mother of Dragons (water, ocean, rivers). This person used to exist, legend saved people (started in Jiangxi)",
-      "    - Was placed here by Leung Po Po. Fate? By the previous owner",
-      "  - Queen of Heaven (Tianhou), also placed by Leung Po Po",
-      "  - Guanyin, the \u201cbenefactor\u201d, backup for Monkey King, provides help in this world",
-      "  - Monkey King, this altar\u2019s primary figure",
-      "    - Asked Leung Po Po to create this altar",
-      "    - Two, one was gifted",
-      "  - The 3 Buddhas (Past, Present, Future)",
-      "    - Bhaisajyaguru Buddha, Eastern realm",
-      "    - Amitabha Buddha, the Western realm",
-      "    - Sakyamuni Buddha, desire realm, missing from altar",
-      "      - On the side right now, no room at altar",
-      "  - Bhaisajyaraja (Medicine King Bodhisattva), for health and protection from illness",
-      "    - 1 of the 25 disciples of Amitofo",
-      "  - King of the Hell (Ksitigarbha Bodhisattva, Earth Treasury Bodhisattva), protection from spirits and paying the \u201cmerit offering\u201d, salvation from life or death tribulations",
-      "  - Sangharama Bodhisattva, God of War, mostly from Daoist, for avoiding bad happenings with business (business has to be good on its own) and protection",
-      "  - Master Hua Tuo (Daoist), was a Chinese surgeon, for reduction in aching and strength of illnesses",
-      "  - God of Wealth/Fortune, for wealth (smooth business, money, jobs, etc)",
-      "- Bottom: the spirit of this property, for protection",
-      "- There is a playback thingy to constantly play back prayers"
+      "  - Long Mu, Mother of Dragons (water, ocean, rivers). This person used to exist, legend says she saved people (started in Jiangxi)",
+      "    - Was placed here by the previous owner by instruction of the Gods.",
+      "  - Queen of Heaven (Tianhou), also placed by the previous owner.",
+      "  - Guanyin, the \u201cbenefactor\u201d: backup for Monkey King, provides help in this world.",
+      "  - Monkey King, this altar\u2019s primary figure.",
+      "    - The original owner of the store was asked by the Monkey King to create this altar.",
+      "    - There are two on the altar as one was gifted.",
+      "  - The 3 Buddhas (Past, Present, Future):",
+      "    - Bhaisajyaguru Buddha, Eastern realm.",
+      "    - Amitabha Buddha, the Western realm.",
+      "    - Sakyamuni Buddha, desire realm, missing from altar.",
+      "      - On the side right now, no room at altar.",
+      "  - Bhaisajyaraja (Medicine King Bodhisattva), for health and protection from illness.",
+      "    - 1 of the 25 disciples of Amitofo.",
+      "  - King of the Hell (Ksitigarbha Bodhisattva, Earth Treasury Bodhisattva), protection from spirits and paying the \u201cmerit offering\u201d, salvation from life or death tribulations.",
+      "  - Sangharama Bodhisattva, God of War, mostly from Daoist, for avoiding bad happenings with business (business has to be good on its own) and protection.",
+      "  - Master Hua Tuo (Daoist), was a Chinese surgeon, for reduction in aching and strength of illnesses.",
+      "  - God of Wealth/Fortune, for wealth (smooth business, money, jobs, etc).",
+      "- Bottom: the spirit of this property, for protection.",
+      "- There is a playback machine to constantly play back prayers and chants.",
+      '  - Of interest is how multilingual the prayers are, with Mandarin and Sanskrit prayers in rotation.',
+      "- Also of interest was the practice of praying to the Gods and spirits for permission to do certain things: before taking photos of the altar, the owner burned incense and requested permission from the deities at the altar.",
     ]
   },
   {
@@ -698,48 +727,46 @@ const STOPS = [
     x: 25.0,
     y: 18.0,
     title: "Lanterns",
-    titleHan: "燈",
+    titleHan: "",
     images: [
       { src: "images/stops/lantern_wide.jpg" },
       { src: "images/stops/lantern_close.jpg" },
       { src: "images/stops/lantern_off.jpg" }
     ],
     body: [
-      "- On every lantern is name of the main person of the household (typically man, if not exist then the woman) and their address",
-      "- On the sides of each lantern are prayers",
-      "  - Prayers to Buddhas and Bodhisattvas for sei gui ping an (safety in four seasons), good luck, and that everything goes your way",
-      "  - Some also have prayers for good business (safety, more customers, and less legal battles)",
-      "- Lantern represents \u201cbrightness,\u201d such as brightening your mind",
-      "  - If your road is dark, that\u2019s bad luck. A bright road is good",
-      "- Before putting a lantern up, a person will typically pray at the altar to state their name and intentions",
-      "- People renew them every year, \u201cpart of the living\u201d. Not necessary but just for business expenses",
-      "- For actual power, the Gods have to give permission and bestow power (protection)",
-      "  - If there are no Gods approving it, doesn\u2019t actually do anything",
-      "  - For this altar it is the Monkey King",
-      "- Lanterns if the light goes out, warning sign from the Gods that something happened in household",
-      "  - It could be anything (someone might rob you soon, get in a fight, spirits, etc)",
-      "  - Story: God of wealthiness (through Leung Po Po) notified Dad",
+      "- On every lantern is name of the main person of the household (typically man, if not then the woman) and their address.",
+      "- On the sides of each lantern are prayers:",
+      "  - Prayers to Buddhas and Bodhisattvas for sei gui ping an (safety in four seasons), good luck, and that everything goes your way.",
+      "  - Some also have prayers for good business (safety, more customers, and less legal battles).",
+      "- Lantern represents \u201cbrightness,\u201d such as brightening your mind.",
+      "  - If your road is dark, that\u2019s bad luck. A bright road is good.",
+      "- Before putting a lantern up, a person will typically pray at the altar to state their name and intentions.",
+      "- People renew them every year, \u201cpart of the living\u201d. Not necessary but just for business expenses.",
+      "- For actual power, the Gods have to give permission and bestow power (protection).",
+      "  - If there are no Gods approving it, doesn\u2019t actually do anything.",
+      "  - For this altar, the Monkey King blesses these lanterns.",
+      "- If the light goes out, it acts as a warning sign from the Gods that something may happen in household.",
+      "  - It could be anything (someone might rob you soon, get in a fight, spirits, etc).",
       "- If the lantern goes out:",
-      "  - Typically relight the lantern and ask people if they need it checked out?",
-      "    - For those who don\u2019t really do that aspect of consultation, don\u2019t ask",
-      "    - For those who do everything to help themselves, will go consult"
+      "  - Typically relight the lantern and ask people if they need it checked out:",
+      '    - For those who don\u2019t really do that aspect of consultation, "don\u2019t ask since they don\u2019t believe.',
+      "    - For those who do everything to help themselves, the owner will go consult since they are already doing the best they can--courtesy."
     ]
   },
   {
     id: "burning",
     area: "out",
-    x: 22.0,
+    x: 20.0,
     y: 16.0,
     title: "Burning furnace",
-    titleHan: "化寶爐",
+    titleHan: "",
     images: [
       { src: "images/stops/outside_furnace.jpg" },
-      { src: "images/stops/full_view_back.jpg" }
     ],
     body: [
-      "- Burning, send over to ancestors and spirits and Gods",
-      "- First burn incense for connection and ask them to take the offering",
-      "- On these grounds there is \u201csecurity\u201d so it will go straight to the person instead of \u201cjust tossing money on the street\u201d"
+      "- Paper offerings are often burned to send over to ancestors, spirits, and Gods.",
+      "- The procedure first follows by burn incense for connection and going to the altar to ask the desired spirits to take the offering.",
+      "- On these grounds there is \u201csecurity\u201d. The owner explains that offerings will go straight to the person instead of \u201cjust tossing money on the street\u201d."
     ]
   }
 ];
@@ -748,7 +775,7 @@ const STOPS = [
 
 </script>
 <!-- ==========================================================================
-     ↑↑↑ EDIT TO HERE ↑↑↑   Nothing below needs changing.
+     EDIT TO HERE.   Nothing below needs changing.
      ========================================================================== -->
 
 
@@ -764,9 +791,15 @@ const STOPS = [
   const detail = $("detail"), scrim = $("scrim");
   const toastEl = $("toast");
 
+  const REDUCED = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CYCLE = 10000;          /* milliseconds between automatic slides */
+
   let currentArea = AREAS[0] ? AREAS[0].id : null;
   let openStopId = null;
   let gallery = { stop: null, i: 0 };
+  let galleryTimer = null;
+  const stopAuto = () => { clearInterval(galleryTimer); galleryTimer = null; };
   let lastFocus = null;
 
   /* ---------- header ---------- */
@@ -779,10 +812,29 @@ const STOPS = [
     .join("<br>");
   $("colophon").textContent = SITE.colophon || "";
 
+  /* cover banner, cycling through however many images SITE.cover lists */
   if (SITE.cover) {
-    const c = $("site-cover");
-    c.onload = () => { c.style.display = "block"; };
-    c.src = SITE.cover;
+    const box = $("site-cover");
+    const frames = [];
+    [].concat(SITE.cover).forEach((src) => {
+      const im = new Image();
+      im.alt = "";
+      im.onerror = () => im.remove();
+      im.onload = () => {
+        box.style.display = "block";
+        frames.push(im);
+        if (frames.length === 1) im.classList.add("on");
+      };
+      im.src = src;
+      box.appendChild(im);
+    });
+    let ci = 0;
+    if (!REDUCED) setInterval(() => {
+      if (frames.length < 2) return;
+      frames[ci].classList.remove("on");
+      ci = (ci + 1) % frames.length;
+      frames[ci].classList.add("on");
+    }, CYCLE);
   }
 
   function esc(s) {
@@ -792,7 +844,7 @@ const STOPS = [
   const onArea = (fid) => STOPS.filter((s) => s.area === fid);
   const numberOf = (stop) => onArea(stop.area).indexOf(stop) + 1;
 
-  /* ---------- floor tabs ---------- */
+  /* ---------- area tabs ---------- */
   const floorsNav = $("floors");
   if (AREAS.length > 1) {
     AREAS.forEach((f) => {
@@ -962,6 +1014,7 @@ const STOPS = [
     if (!stop) return;
     if (stop.area !== currentArea) setArea(stop.area);
     openStopId = id;
+    stopAuto();
     gallery = { stop: stop, i: 0 };
     lastFocus = document.activeElement;
 
@@ -1073,17 +1126,31 @@ const STOPS = [
         t.alt = "";
         t.onerror = () => { b.textContent = i + 1; };
         b.appendChild(t);
-        b.addEventListener("click", () => show(i));
+        b.addEventListener("click", () => { show(i); startAuto(); });
         thumbs.appendChild(b);
       });
       wrap.appendChild(thumbs);
     }
+
+    /* slides advance on their own; hovering the gallery pauses it */
+    function startAuto() {
+      stopAuto();
+      if (REDUCED || stop.images.length < 2) return;
+      galleryTimer = setInterval(() => {
+        show((gallery.i + 1) % stop.images.length);
+      }, CYCLE);
+    }
+    wrap.addEventListener("pointerenter", stopAuto);
+    wrap.addEventListener("pointerleave", startAuto);
+
     show(0);
+    startAuto();
     return wrap;
   }
 
   function closeDetail() {
     openStopId = null;
+    stopAuto();
     detail.classList.remove("open");
     scrim.classList.remove("open");
     canvas.querySelectorAll(".marker").forEach((m) => m.classList.remove("active"));
@@ -1125,13 +1192,10 @@ const STOPS = [
 '    title: "",\n' +
 '    titleHan: "",\n' +
 '    images: [\n' +
-'      { src: "images/stops/.jpg", caption: "" }\n' +
+'      { src: "images/stops/.jpg" }\n' +
 '    ],\n' +
 '    body: [\n' +
 '      ""\n' +
-'    ],\n' +
-'    facts: [\n' +
-'      ["", ""]\n' +
 '    ]\n' +
 '  },';
     copy(tpl);
